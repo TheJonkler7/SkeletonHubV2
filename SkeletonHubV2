@@ -1,0 +1,328 @@
+-- Skeleton Hub vFinal Ultimate
+-- Made by SuperCool
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Device detection
+local Platform = UserInputService:GetPlatform()
+local isMobile = Platform==Enum.Platform.Android or Platform==Enum.Platform.IOS
+local isPC = not isMobile
+
+-- Features
+local Features = {
+    Fly=false, Noclip=false, Float=false, Fling=false, WalkSpeed=16, FlySpeed=50,
+    PlayerESP=false, GlassESP=false, CameraLock=false
+}
+
+local function getCharacter() return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait() end
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name="SkeletonHub"
+ScreenGui.ResetOnSpawn=false
+ScreenGui.Parent=LocalPlayer:WaitForChild("PlayerGui")
+
+-- Toggle Button (Draggable)
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(0,120,0,40)
+toggleBtn.Position = UDim2.new(0,10,0,10)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+toggleBtn.TextColor3 = Color3.fromRGB(255,255,255)
+toggleBtn.Text = "Skeleton Hub"
+toggleBtn.Parent = ScreenGui
+toggleBtn.Active = true
+toggleBtn.Draggable = true
+
+-- Main Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Size=UDim2.new(0,520,0,420)
+MainFrame.Position=UDim2.new(0.5,-260,0.5,-210)
+MainFrame.BackgroundColor3=Color3.fromRGB(20,20,20)
+MainFrame.BorderSizePixel=0
+MainFrame.Visible=false
+MainFrame.Active=true
+MainFrame.Draggable=true
+MainFrame.Parent=ScreenGui
+
+toggleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius=UDim.new(0,10)
+UICorner.Parent=MainFrame
+
+-- Skull background animation
+local skulls={}
+for i=1,50 do
+    local skull = Instance.new("TextLabel")
+    skull.Text="💀"
+    skull.TextScaled=true
+    skull.BackgroundTransparency=1
+    skull.Size=UDim2.new(0,25,0,25)
+    skull.Position=UDim2.new(math.random(),0,math.random(),0)
+    skull.TextColor3=Color3.fromRGB(255,255,255)
+    skull.Parent=MainFrame
+    table.insert(skulls,skull)
+end
+
+RunService.RenderStepped:Connect(function()
+    for i, skull in pairs(skulls) do
+        local x = skull.Position.X.Scale + 0.0005
+        local y = skull.Position.Y.Scale + 0.0003
+        if x>1 then x=0 end
+        if y>1 then y=0 end
+        skull.Position = UDim2.new(x,0,y,0)
+        local alpha=0.5+0.5*math.sin(tick()+i)
+        skull.TextTransparency=1-alpha
+    end
+end)
+
+-- Intro animation + sound
+local intro = Instance.new("TextLabel")
+intro.Size=UDim2.new(1,0,1,0)
+intro.BackgroundColor3=Color3.fromRGB(0,0,0)
+intro.TextColor3=Color3.fromRGB(255,255,255)
+intro.TextScaled=true
+intro.Text="💀 Welcome to Skeleton Hub 💀\nMade by SuperCool"
+intro.Parent=ScreenGui
+
+local sound = Instance.new("Sound")
+sound.SoundId="rbxassetid://9118821407"
+sound.Parent=intro
+sound:Play()
+
+task.delay(5,function() intro:Destroy() end)
+
+-- Tabs
+local TabHolder = Instance.new("Frame")
+TabHolder.Size=UDim2.new(1,0,0,40)
+TabHolder.BackgroundTransparency=1
+TabHolder.Parent=MainFrame
+local Pages={}
+
+local function CreateTab(name,x)
+    local btn = Instance.new("TextButton")
+    btn.Size=UDim2.new(0,120,1,0)
+    btn.Position=UDim2.new(0,x,0,0)
+    btn.Text=name
+    btn.BackgroundColor3=Color3.fromRGB(30,30,30)
+    btn.TextColor3=Color3.fromRGB(255,255,255)
+    btn.Parent=TabHolder
+
+    local page = Instance.new("Frame")
+    page.Size=UDim2.new(1,0,1,-40)
+    page.Position=UDim2.new(0,0,0,40)
+    page.BackgroundTransparency=1
+    page.Visible=false
+    page.Parent=MainFrame
+    Pages[name]=page
+
+    btn.MouseButton1Click:Connect(function()
+        for _,p in pairs(Pages) do p.Visible=false end
+        page.Visible=true
+        local emoji=Instance.new("TextLabel")
+        emoji.Text="💀"
+        emoji.Size=UDim2.new(0,50,0,50)
+        emoji.Position=UDim2.new(0.5,-25,0.5,-25)
+        emoji.TextScaled=true
+        emoji.BackgroundTransparency=1
+        emoji.Parent=MainFrame
+        task.delay(1,function() emoji:Destroy() end)
+    end)
+    return page
+end
+
+local InfoPage=CreateTab("Info",0)
+local MainPage=CreateTab("Main Features",130)
+
+-- Info Page
+local InfoLabel=Instance.new("TextLabel")
+InfoLabel.Size=UDim2.new(1,0,1,0)
+InfoLabel.BackgroundTransparency=1
+InfoLabel.TextColor3=Color3.fromRGB(255,255,255)
+InfoLabel.TextScaled=true
+InfoLabel.Text="💀 Welcome to Skeleton Hub 💀\nMade by SuperCool"
+InfoLabel.Parent=InfoPage
+
+-- Toggle helper
+local function CreateToggle(parent,name,callback,y)
+    local btn = Instance.new("TextButton")
+    btn.Size=UDim2.new(0,180,0,30)
+    btn.Position=UDim2.new(0,10,0,y)
+    btn.Text=name.." [OFF]"
+    btn.BackgroundColor3=Color3.fromRGB(30,30,30)
+    btn.TextColor3=Color3.fromRGB(255,255,255)
+    btn.Parent=parent
+    local state=false
+    btn.MouseButton1Click:Connect(function()
+        state=not state
+        btn.Text=name.." "..(state and "[ON]" or "[OFF]")
+        callback(state)
+    end)
+end
+
+-- Fly (smooth PC & Mobile)
+local flyBV, flyConn
+function enableFly(speed)
+    local char = getCharacter()
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    flyBV = Instance.new("BodyVelocity")
+    flyBV.MaxForce = Vector3.new(1e5,1e5,1e5)
+    flyBV.Velocity = Vector3.new(0,0,0)
+    flyBV.Parent = hrp
+
+    flyConn = RunService.RenderStepped:Connect(function(delta)
+        local dir = Vector3.new()
+        if isPC then
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += Camera.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= Camera.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= Camera.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += Camera.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0,1,0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.new(0,1,0) end
+        else
+            if UserInputService:IsKeyDown(Enum.KeyCode.ButtonR2) then dir += Vector3.new(0,1,0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.ButtonL2) then dir -= Vector3.new(0,1,0) end
+        end
+        if dir.Magnitude > 0 then
+            flyBV.Velocity = dir.Unit * speed
+        else
+            flyBV.Velocity = Vector3.new(0,0,0)
+        end
+    end)
+end
+function disableFly()
+    if flyBV then flyBV:Destroy(); flyBV=nil end
+    if flyConn then flyConn:Disconnect(); flyConn=nil end
+end
+
+-- Noclip
+function toggleNoclip(state)
+    local char=getCharacter()
+    for _,v in pairs(char:GetChildren()) do
+        if v:IsA("BasePart") then v.CanCollide=not state end
+    end
+end
+
+-- Float
+function toggleFloat(state)
+    local event=ReplicatedStorage:FindFirstChild("RemoteEvents") and ReplicatedStorage.RemoteEvents:FindFirstChild("Float")
+    if event and state then event:FireServer() end
+end
+
+-- Fling
+function doFling()
+    local char=getCharacter()
+    local hrp=char:FindFirstChild("HumanoidRootPart")
+    if hrp then hrp.Velocity=Vector3.new(math.random(-100,100),50,math.random(-100,100)) end
+end
+
+-- Camera Lock / Aimbot
+local function getClosestPlayer()
+    local closestDist = math.huge
+    local closestPlayer = nil
+    local char = getCharacter()
+    if not char then return nil end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return nil end
+
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local targetHRP = plr.Character.HumanoidRootPart
+            local dist = (hrp.Position - targetHRP.Position).Magnitude
+            if dist < closestDist then
+                closestDist = dist
+                closestPlayer = targetHRP
+            end
+        end
+    end
+    return closestPlayer
+end
+
+RunService.RenderStepped:Connect(function()
+    if Features.CameraLock then
+        local target = getClosestPlayer()
+        local char = getCharacter()
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        if target and hrp then
+            local direction = (target.Position - Camera.CFrame.Position).Unit
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, Camera.CFrame.Position + direction)
+        end
+    end
+end)
+
+-- WalkSpeed TextBox
+local walkSpeedBox = Instance.new("TextBox")
+walkSpeedBox.Size = UDim2.new(0,100,0,30)
+walkSpeedBox.Position = UDim2.new(0,220,0,10)
+walkSpeedBox.PlaceholderText = "WalkSpeed (0-60)"
+walkSpeedBox.Text = tostring(Features.WalkSpeed)
+walkSpeedBox.ClearTextOnFocus = false
+walkSpeedBox.TextColor3 = Color3.fromRGB(255,255,255)
+walkSpeedBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+walkSpeedBox.Parent = MainPage
+
+walkSpeedBox.FocusLost:Connect(function(enterPressed)
+    local val = tonumber(walkSpeedBox.Text)
+    if val and val>=0 and val<=60 then
+        Features.WalkSpeed = val
+        local char = getCharacter()
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        if humanoid then humanoid.WalkSpeed = val end
+    else
+        walkSpeedBox.Text = tostring(Features.WalkSpeed)
+    end
+end)
+
+-- FlySpeed TextBox
+local flySpeedBox = Instance.new("TextBox")
+flySpeedBox.Size = UDim2.new(0,100,0,30)
+flySpeedBox.Position = UDim2.new(0,330,0,10)
+flySpeedBox.PlaceholderText = "FlySpeed (0-60)"
+flySpeedBox.Text = tostring(Features.FlySpeed)
+flySpeedBox.ClearTextOnFocus = false
+flySpeedBox.TextColor3 = Color3.fromRGB(255,255,255)
+flySpeedBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+flySpeedBox.Parent = MainPage
+
+flySpeedBox.FocusLost:Connect(function(enterPressed)
+    local val = tonumber(flySpeedBox.Text)
+    if val and val>=0 and val<=60 then
+        Features.FlySpeed = val
+        if Features.Fly then
+            disableFly()
+            enableFly(val)
+        end
+    else
+        flySpeedBox.Text = tostring(Features.FlySpeed)
+    end
+end)
+
+-- Example toggles for MainPage
+CreateToggle(MainPage,"Fly",function(s)
+    Features.Fly=s
+    if s then enableFly(Features.FlySpeed) else disableFly() end
+end,50)
+CreateToggle(MainPage,"Noclip",function(s)
+    Features.Noclip=s
+    toggleNoclip(s)
+end,90)
+CreateToggle(MainPage,"Float",function(s)
+    Features.Float=s
+    toggleFloat(s)
+end,130)
+CreateToggle(MainPage,"Fling",function(s)
+    Features.Fling=s
+    if s then doFling() end
+end,170)
+CreateToggle(MainPage,"Player ESP",function(s) Features.PlayerESP=s end,210)
+CreateToggle(MainPage,"Glass ESP",function(s) Features.GlassESP=s end,250)
+CreateToggle(MainPage,"Camera Lock",function(s) Features.CameraLock=s end,290)
